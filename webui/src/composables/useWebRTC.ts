@@ -105,25 +105,41 @@ export function useWebRTC() {
       const offer = await pc.value.createOffer()
       await pc.value.setLocalDescription(offer)
 
+      // Wait for ICE gathering to complete with a timeout
       await new Promise<void>((resolve) => {
         if (pc.value?.iceGatheringState === 'complete') {
           resolve()
         } else {
           const checkState = () => {
             if (pc.value?.iceGatheringState === 'complete') {
-              pc.value.removeEventListener('icegatheringstatechange', checkState)
+              pc.value?.removeEventListener('icegatheringstatechange', checkState)
               resolve()
             }
           }
           pc.value?.addEventListener('icegatheringstatechange', checkState)
+          
+          // Timeout after 5 seconds - proceed with offer even if ICE gathering isn't complete
+          const timeout = setTimeout(() => {
+            pc.value?.removeEventListener('icegatheringstatechange', checkState)
+            resolve()
+          }, 5000)
+          
+          pc.value?.addEventListener('icegatheringstatechange', () => {
+            clearTimeout(timeout)
+          })
         }
       })
 
-      const response = await streamsApi.view(sessionId, {
-        sdp: pc.value?.localDescription?.sdp,
-        type: pc.value?.localDescription?.type,
-        session_id: `view-${Math.random().toString(36).slice(2, 9)}`
-      })
+      const response = await Promise.race([
+        streamsApi.view(sessionId, {
+          sdp: pc.value?.localDescription?.sdp,
+          type: pc.value?.localDescription?.type,
+          session_id: `view-${Math.random().toString(36).slice(2, 9)}`
+        }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Stream connection timeout')), 15000)
+        )
+      ]) as any
 
       await pc.value.setRemoteDescription(new RTCSessionDescription(response.data))
     } catch (e: any) {

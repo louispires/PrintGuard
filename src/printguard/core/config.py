@@ -62,7 +62,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24 * 7
 
     # Database Settings
-    database_url: str = "sqlite+aiosqlite:///./printguard.db"
+    database_url: str = "sqlite+aiosqlite:////data/printguard.db"
+    data_dir: Path = Path("/data")
 
     # Screenshot Settings
     screenshot_retention_hours: int = 24
@@ -82,9 +83,12 @@ def get_settings() -> Settings:
     """
     settings = Settings()
     
+    # Ensure data directory exists
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    
     # Generate VAPID keys if missing
     if not settings.vapid_public_key or not settings.vapid_private_key:
-        vapid_file = Path(__file__).parent.parent.parent.parent / ".vapid_keys.json"
+        vapid_file = settings.data_dir / ".vapid_keys.json"
         if vapid_file.exists():
             try:
                 keys = json.loads(vapid_file.read_text())

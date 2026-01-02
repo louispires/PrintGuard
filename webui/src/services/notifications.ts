@@ -107,8 +107,16 @@ export async function subscribeUserToPush() {
   })
 
   console.log('Got browser subscription, registering with backend...')
-  await notificationsApi.subscribe(subscription.toJSON())
-  console.log('User subscribed to push notifications successfully')
+  try {
+    await notificationsApi.subscribe(subscription.toJSON())
+    console.log('User subscribed to push notifications successfully')
+  } catch (error: any) {
+    // Handle server-side rejection (e.g., WNS endpoints)
+    if (error.response?.status === 400) {
+      throw new Error(error.response.data?.detail || 'Subscription rejected by server')
+    }
+    throw error
+  }
   return subscription
 }
 

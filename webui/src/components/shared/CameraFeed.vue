@@ -31,6 +31,11 @@ async function initStream() {
   
   try {
     const isBrowserWebcam = props.component.provider === 'webcam' && props.component.entity_config?.type === 'browser'
+    console.log('Initializing camera feed:', {
+      provider: props.component.provider,
+      type: props.component.entity_config?.type,
+      isBrowserWebcam
+    })
     
     if (isBrowserWebcam) {
       const deviceId = props.component.entity_config?.device_id
@@ -51,8 +56,10 @@ async function initStream() {
         sessionId.value = id
       }
     } else {
+      // For non-browser webcams (RTSP, etc.) or other providers
       isProducer.value = false
       const id = `stream-${props.component.id}-${Math.random().toString(36).slice(2, 9)}`
+      console.log('Starting remote stream with session ID:', id)
       if (props.printerId) {
         await printersApi.stream(props.printerId, id)
       } else {

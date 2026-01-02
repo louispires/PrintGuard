@@ -20,6 +20,13 @@ async def subscribe(
     db: AsyncSession = Depends(get_db),
     user: any = Security(get_current_identity, scopes=["printer:read"])
 ):
+    # Check if endpoint is Windows Notification Service (WNS) which isn't supported
+    if "wns" in req.subscription.endpoint.lower():
+        raise HTTPException(
+            status_code=400,
+            detail="Windows Notification Service (WNS) is not supported. Please use a Chromium-based browser (Chrome, Edge on non-Windows) or Firefox."
+        )
+    
     result = await db.execute(
         select(PushSubscription).where(
             PushSubscription.user_id == user.id,

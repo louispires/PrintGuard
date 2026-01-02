@@ -117,7 +117,7 @@ function checkCondition(condition?: string): boolean {
   if (!match) return true
   
   const [_, key, op, val] = match
-  const currentVal = key === 'type' && props.type ? props.type : props.modelValue[key]
+  const currentVal = props.modelValue[key]
   
   if (op === '==') return currentVal === val
   if (op === '!=') return currentVal !== val

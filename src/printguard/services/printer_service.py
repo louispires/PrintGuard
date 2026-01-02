@@ -174,7 +174,7 @@ async def handle_defect(
     screenshot_path: Optional[str] = None,
     detection_action: str = "none"
 ) -> None:
-    """Handle detected defect - execute action, stop inference, notify."""
+    """Handle detected defect - execute action and notify (inference continues)."""
     # Execute printer action if configured
     if detection_action and detection_action != "none":
         try:
@@ -182,8 +182,9 @@ async def handle_defect(
         except Exception as e:
             logger.error(f"Defect action {detection_action} failed for {printer_id}: {e}")
 
-    # Stop inference
-    await set_inference_state(printer_id, running=False)
+    # Don't stop inference - let it continue for monitoring
+    # Defect handling stops the PRINTER (pause/stop), not inference
+    # This allows continuous monitoring and detection of additional defects
 
     # Broadcast defect event
     await event_service.broadcast(printer_id, "defect", {

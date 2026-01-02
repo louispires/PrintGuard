@@ -9,12 +9,25 @@ export function useDevices() {
   async function fetchDevices() {
     loadingDevices.value = true
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
-      stream.getTracks().forEach(track => track.stop())
-      const allDevices = await navigator.mediaDevices.enumerateDevices()
+      // Try to enumerate devices without requesting media first
+      // This avoids activating the webcam unnecessarily
+      let allDevices = await navigator.mediaDevices.enumerateDevices()
+      
+      // If no devices are found, request media permission which will populate enumerateDevices
+      if (allDevices.filter(d => d.kind === 'videoinput' && d.deviceId).length === 0) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+          stream.getTracks().forEach(track => track.stop())
+          allDevices = await navigator.mediaDevices.enumerateDevices()
+        } catch (e) {
+          error.value = 'Permission denied or no camera found'
+          console.error('Error getting media permission:', e)
+        }
+      }
+      
       devices.value = allDevices.filter(d => d.kind === 'videoinput')
     } catch (e: any) {
-      error.value = 'Permission denied or no camera found'
+      error.value = 'Failed to enumerate devices'
       console.error('Error fetching devices:', e)
     } finally {
       loadingDevices.value = false

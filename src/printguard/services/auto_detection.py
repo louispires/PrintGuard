@@ -43,10 +43,13 @@ async def auto_detection_monitor(poll_interval_s: float = 5.0) -> None:
                         continue
 
                     prev = last_printing.get(pid)
+                    # Auto-start inference when printing starts
                     if is_printing and (prev is None or not prev):
                         await start_stream(pid, db)
-                    elif not is_printing and prev:
-                        await stop_stream(pid)
+                    # Don't auto-stop - let user control manual inference pause/resume
+                    # This prevents interfering with manual inference control
+                    # elif not is_printing and prev:
+                    #     await stop_stream(pid)
 
                     last_printing[pid] = is_printing
 

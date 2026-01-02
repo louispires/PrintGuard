@@ -31,7 +31,10 @@ async def resolve_component(comp: Component, db: AsyncSession) -> Any:
             config.update(conn.config or {})
 
     config.update(comp.entity_config or {})
-    for k in ("type", "name", "id"):
+    
+    # Don't remove 'type' for webcam provider as it needs the source type (browser/rtsp)
+    metadata_fields = ("name", "id") if provider == "webcam" else ("type", "name", "id")
+    for k in metadata_fields:
         config.pop(k, None)
 
     prov_cls = get_provider(provider)
@@ -57,6 +60,7 @@ def build_component_config(comp: Component) -> dict:
     """
     config: dict[str, Any] = {}
     config.update(comp.entity_config or {})
-    metadata_fields = {'type', 'name', 'id'}
+    # Don't remove 'type' for webcam provider as it needs the source type (browser/rtsp)
+    metadata_fields = {'name', 'id'} if comp.provider == "webcam" else {'type', 'name', 'id'}
     return {k: v for k, v in config.items() if k not in metadata_fields}
 

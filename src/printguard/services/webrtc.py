@@ -45,6 +45,7 @@ class VideoProcessor:
         self._inference_times = deque(maxlen=10)
         self._last_inference_time = 0
         self._defect_handled = False
+        self._inference_start_time = time.time()
         self.on_defect: Optional[Callable[[str, float, Optional[str]], None]] = None
 
     def add_data_channel(self, channel: RTCDataChannel):
@@ -78,6 +79,7 @@ class VideoProcessor:
         while self._running:
             if self.pause_inference:
                 self._defect_handled = False
+                self._inference_start_time = time.time()
                 await asyncio.sleep(0.1)
                 continue
 
@@ -173,11 +175,21 @@ class VideoProcessor:
                     except Exception:
                         self.data_channels.discard(dc)
 
-            # Handle defect detection
+            # Handle defect detection - ONLY notify for actual "defect" class
+            # Skip during 2-second grace period after inference starts
             class_name = result_model.class_name
-            if class_name and class_name != PredictionClass.NORMAL and not self._defect_handled:
+            grace_period_elapsed = (time.time() - self._inference_start_time) > 2.0
+            is_defect = class_name == PredictionClass.DEFECT or str(class_name).lower() == "defect"
+            
+            # Reset flag when we're NOT in defect state (allows new notification when defect returns)
+            if not is_defect:
+                self._defect_handled = False
+            
+            # Send notification only for "defect" class, after grace period, and not already handled
+            if is_defect and not self._defect_handled and grace_period_elapsed:
                 self._defect_handled = True
                 screenshot_path = self._save_screenshot(frame)
+                logger.info(f"DEFECT DETECTED: {class_name} ({result_model.confidence:.0%}), sending notification")
                 if self.on_defect:
                     try:
                         if asyncio.iscoroutinefunction(self.on_defect):

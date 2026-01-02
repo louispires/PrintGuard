@@ -98,12 +98,14 @@ async def rtc_offer(
         result = await db.execute(select(Printer).where(Printer.id == offer.printer_id))
         db_printer = result.scalar_one_or_none()
         if db_printer:
-            logger.info(f"Loading printer {offer.printer_id} settings for browser push: sensitivity={db_printer.inference_sensitivity}")
+            logger.info(f"Loading printer {offer.printer_id} settings: sensitivity={db_printer.inference_sensitivity}, target_fps={db_printer.inference_target_fps}, majority_voting={db_printer.inference_majority_voting}")
             settings.sensitivity = db_printer.inference_sensitivity
             settings.majority_voting = db_printer.inference_majority_voting
             settings.target_fps = db_printer.inference_target_fps
             settings.detection_action = db_printer.detection_action
             settings.inference_paused = db_printer.inference_paused
+        else:
+            logger.warning(f"Printer {offer.printer_id} not found in database")
 
     sdp = RTCSessionDescription(sdp=offer.sdp, type=offer.type)
     pc, processor = await create_peer_connection(

@@ -16,8 +16,10 @@ async def send_push_notification(subscription, payload):
     if not settings.vapid_private_key or not settings.vapid_public_key:
         logger.warning("VAPID keys not configured, cannot send push notification")
         return False
-        
+    
+    endpoint_preview = subscription.endpoint[:80] if subscription.endpoint else "None"
     try:
+        logger.debug(f"Sending push to endpoint: {endpoint_preview}...")
         await asyncio.to_thread(
             webpush,
             subscription_info={
@@ -31,12 +33,13 @@ async def send_push_notification(subscription, payload):
             vapid_private_key=settings.vapid_private_key,
             vapid_claims={"sub": "mailto:admin@example.com"}
         )
+        logger.debug(f"Push notification sent successfully to {endpoint_preview}...")
         return True
     except WebPushException as ex:
-        logger.error(f"Web push failed: {ex}")
+        logger.error(f"Web push failed for {endpoint_preview}...: {ex}")
         return False
     except Exception as e:
-        logger.error(f"Unexpected error in web push: {e}")
+        logger.error(f"Unexpected error in web push for {endpoint_preview}...: {e}")
         return False
 
 def notify_defect(session_id: str, defect_class: str, confidence: float, screenshot_path: str = None):
