@@ -8,6 +8,7 @@ CONF_CLIENT_ID = "client_id"
 CONF_CLIENT_SECRET = "client_secret"
 CONF_TOKEN = "token"
 CONF_CONNECTION_ID = "connection_id"
+CONF_HASS_URL = "hass_url"
 
 # Status mapping
 CONF_PRINTING_STATES = "printing_states"

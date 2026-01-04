@@ -28,6 +28,7 @@ from .const import (
     CONF_CLIENT_SECRET,
     CONF_CONNECTION_ID,
     CONF_ERROR_STATES,
+    CONF_HASS_URL,
     CONF_PAUSED_STATES,
     CONF_PRINTING_STATES,
     CONF_SERVER_PUBLIC_KEY,
@@ -42,6 +43,7 @@ _LOGGER = logging.getLogger(__name__)
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_URL, default="http://localhost:8000"): str,
+        vol.Required(CONF_HASS_URL, default="http://homeassistant.local:8123"): str,
         vol.Required(CONF_CLIENT_ID): str,
         vol.Required(CONF_CLIENT_SECRET): str,
         vol.Required(CONF_TOKEN): str,
@@ -66,11 +68,16 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     url = data[CONF_URL].rstrip("/")
     try:
         session = async_get_clientsession(hass)
+        _LOGGER.debug("PrintGuard: Testing connection to %s/api/health", url)
         async with session.get(f"{url}/api/health", timeout=10) as response:
+            _LOGGER.debug("PrintGuard: Health check status: %s", response.status)
             response.raise_for_status()
+        _LOGGER.debug("PrintGuard: Fetching server public key")
         await _fetch_server_public_key(hass, url)
+        _LOGGER.debug("PrintGuard: Connection validation successful")
     except Exception as err:
-        raise CannotConnect(str(err)) from err
+        _LOGGER.error("PrintGuard: Connection failed - %s: %s", type(err).__name__, err)
+        raise CannotConnect(f"{type(err).__name__}: {err}") from err
     return {"title": "PrintGuard"}
 
 
@@ -121,7 +128,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await api_client._get_access_token()
                 
                 # Register HA as a connection
-                hass_url = self.hass.config.internal_url or self.hass.config.external_url or "http://localhost:8123"
+                hass_url = user_input[CONF_HASS_URL]
                 connection = await api_client.create_connection(
                     name="Home Assistant",
                     provider="homeassistant",
@@ -135,7 +142,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._base_data = user_input
                 return await self.async_step_cameras()
                 
-            except CannotConnect:
+            except CannotConnect as err:
+                _LOGGER.error("PrintGuard connection failed: %s", err)
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected exception")

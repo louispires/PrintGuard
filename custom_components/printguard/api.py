@@ -60,6 +60,16 @@ class PrintGuardApiClient:
         self._client_priv_key = client_priv_key
         self._client_pub_key = client_pub_key
         self._access_token: str | None = None
+        # Encryption is enabled when we have all required crypto keys
+        self._encryption_enabled = bool(
+            server_pub_key and client_priv_key and client_pub_key
+        )
+
+    def _get_crypto_handler(self) -> CryptoHandler:
+        """Get a CryptoHandler instance for encryption/decryption."""
+        if not self._client_priv_key:
+            raise CannotConnect("Missing client private key for encryption")
+        return CryptoHandler(base64.b64decode(self._client_priv_key))
 
     async def _get_access_token(self) -> str:
         """Get an access token using M2M credentials."""
