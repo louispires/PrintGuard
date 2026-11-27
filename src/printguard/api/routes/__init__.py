@@ -9,9 +9,11 @@ from .components import router as components_router
 from .connections import router as connections_router
 from .control import router as control_router
 from .streams import router as streams_router
+from .health import router as health_router
 
 router = APIRouter()
 
+router.include_router(health_router)
 router.include_router(ws_router)
 router.include_router(push_router)
 router.include_router(auth_router)
@@ -21,3 +23,4 @@ router.include_router(components_router)
 router.include_router(connections_router)
 router.include_router(control_router)
 router.include_router(streams_router)
+

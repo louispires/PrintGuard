@@ -23,7 +23,7 @@ class IdentityService:
             .where(Identity.id == identity_id)
             .options(joinedload(Identity.user), joinedload(Identity.service_account), joinedload(Identity.scopes))
         )
-        return result.scalar_one_or_none()
+        return result.unique().scalar_one_or_none()
 
     async def get_user_by_username(self, username: str) -> Optional[User]:
         result = await self.session.execute(
@@ -33,7 +33,7 @@ class IdentityService:
                 joinedload(User.identity).joinedload(Identity.scopes)
             )
         )
-        return result.scalar_one_or_none()
+        return result.unique().scalar_one_or_none()
 
     async def create_user(self, data: UserCreate) -> Identity:
         identity = Identity(type=IdentityType.USER)
@@ -100,4 +100,4 @@ class IdentityService:
         result = await self.session.execute(
             select(Identity).options(joinedload(Identity.user), joinedload(Identity.scopes))
         )
-        return list(result.scalars().all())
+        return list(result.unique().scalars().all())

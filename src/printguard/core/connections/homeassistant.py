@@ -20,6 +20,7 @@ STATUS_DOMAIN = ("sensor.", "binary_sensor.")
 CONTROL_DOMAIN = ("switch.", "light.", "button.", "input_button.", "lock.", "fan.", "cover.", "climate.")
 
 class HomeAssistantConnectionConfig(BaseConfig):
+    type: Literal["homeassistant"] = "homeassistant"
     provider: Literal[ConnectionType.HOMEASSISTANT] = ConnectionType.HOMEASSISTANT
     url: str
     api_key: str
